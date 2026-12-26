@@ -1,5 +1,0 @@
-domain,html
-"market-a.onion","<html><body><h1>Market A</h1><p>Welcome to our marketplace. Contact admin@samplemail.test</p><p>Telegram: @market_help</p><p>Twitter: @market_news</p><footer>Secure marketplace support</footer></body></html>"
-"market-b.onion","<html><body><h1>Market B</h1><p>Welcome to our marketplace. Contact admin@samplemail.test</p><p>Telegram: @market_help</p><p>Twitter: @market_updates</p><footer>Secure marketplace support</footer></body></html>"
-"forum-c.onion","<html><body><h1>Forum C</h1><p>Community discussion board. Contact forum@samplemail.test</p><p>Telegram: @forum_chat</p><p>Twitter: @forum_posts</p></body></html>"
-"market-d.onion","<html><body><h1>Market D</h1><p>Welcome to our marketplace. Contact seller@samplemail.test</p><p>Telegram: @market_help</p><p>Secure marketplace support</p></body></html>"

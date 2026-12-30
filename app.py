@@ -1,3 +1,6 @@
+import time
+import statistics
+import math
 import csv
 import html as html_lib
 import io
@@ -387,10 +390,28 @@ def handle_large_upload(_err):
     return _render_dashboard(rows, "S7", dataset_name, is_custom), 413
 
 
+def benchmark_analysis(rows, scenario):
+    times = []
+    for _ in range(50):
+        start = time.perf_counter()
+        run_analysis(rows, scenario)
+        times.append((time.perf_counter() - start) * 1000)
+    times.sort()
+    return {
+        "minimum": times[0],
+        "median": statistics.median(times),
+        "p95": times[math.ceil(0.95 * len(times)) - 1],
+        "maximum": times[-1],
+        "runs": len(times),
+    }
+
+
 def _render_dashboard(rows, scenario, dataset_name, is_custom):
     records, clusters, evidence, verification, links = run_analysis(rows, scenario)
+    performance = benchmark_analysis(rows, scenario)
     return render_template(
         "index.html",
+        performance=performance,
         records=records,
         clusters=clusters,
         evidence=evidence,

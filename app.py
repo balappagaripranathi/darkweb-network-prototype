@@ -161,8 +161,10 @@ def extract_html_content(raw_html):
 
 def normalize(items, stopwords=None):
     cleaned = {x.strip().lower().lstrip("@") for x in items if x and x.strip()}
+
     if stopwords:
         cleaned = {x for x in cleaned if x not in stopwords}
+
     return sorted(cleaned)
 
 

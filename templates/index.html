@@ -4,115 +4,623 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dark Web Network Analysis | Prototype</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+  <style>
+    .performance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin: 20px 0;
+    }
+
+    .performance-card {
+      background: rgba(128, 128, 128, 0.08);
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .performance-card span {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .performance-card strong {
+      font-size: 24px;
+      color: #22c55e;
+    }
+
+    .performance-card small {
+      display: block;
+      margin-top: 5px;
+      opacity: 0.75;
+    }
+
+    .perf-chart {
+      margin-top: 25px;
+    }
+
+    .perf-row {
+      margin-bottom: 18px;
+    }
+
+    .perf-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+
+    .perf-track {
+      height: 16px;
+      border-radius: 10px;
+      background: rgba(128, 128, 128, 0.2);
+      overflow: hidden;
+    }
+
+    .perf-fill {
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #2563eb, #06b6d4);
+    }
+
+    .perf-status {
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 18px;
+      font-weight: bold;
+    }
+
+    .perf-pass {
+      background: rgba(34, 197, 94, 0.12);
+      color: #22c55e;
+    }
+
+    .perf-fail {
+      background: rgba(239, 68, 68, 0.12);
+      color: #ef4444;
+    }
+  </style>
 </head>
+
 <body>
+
 <header class="topbar">
   <div class="brand-mark">DN</div>
-  <div><div class="brand">Network Intelligence</div><div class="subbrand">External Identifier-Based Clustering</div></div>
+  <div>
+    <div class="brand">Network Intelligence</div>
+    <div class="subbrand">
+      External Identifier-Based Clustering
+    </div>
+  </div>
   <span class="demo-tag">LOCAL DEMO</span>
 </header>
+
 <main class="container">
+
+  <!-- HERO SECTION -->
+
   <section class="hero">
     <div>
       <p class="eyebrow">PROJECT PROTOTYPE</p>
       <h1>Dark Web Network Analysis</h1>
-      <p class="muted">Explore possible relationships between website records using shared identifiers and supporting verification evidence.</p>
+      <p class="muted">
+        Explore possible relationships between website records
+        using shared identifiers and supporting verification evidence.
+      </p>
     </div>
     <div class="hero-icon">⌘</div>
   </section>
 
+  <!-- FLASH MESSAGES -->
+
   {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}{% for category, message in messages %}
-      <div class="alert {{ category }}">{{ message }}</div>
-    {% endfor %}{% endif %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
   {% endwith %}
+
+  <!-- DATA INPUT SECTION -->
 
   <section class="panel upload-panel">
     <div class="section-heading">
-      <div><p class="eyebrow">DATA INPUT</p><h2>Load website records</h2></div>
+      <div>
+        <p class="eyebrow">DATA INPUT</p>
+        <h2>Load website records</h2>
+      </div>
+
       <div class="heading-actions">
         <span class="pill">{{ dataset_name }}</span>
-        <a class="text-link" href="{{ url_for('sample_csv') }}">Download sample CSV ↗</a>
+
+        <a class="text-link"
+           href="{{ url_for('sample_csv') }}">
+          Download sample CSV ↗
+        </a>
       </div>
     </div>
-    <form method="post" enctype="multipart/form-data" class="upload-form">
-      <label class="file-picker"><span>Choose CSV file</span><input type="file" name="dataset" accept=".csv"></label>
-      <label class="scenario-label">Clustering scenario
+
+    <form method="post"
+          enctype="multipart/form-data"
+          class="upload-form">
+
+      <label class="file-picker">
+        <span>Choose CSV file</span>
+        <input type="file" name="dataset" accept=".csv">
+      </label>
+
+      <label class="scenario-label">
+        Clustering scenario
+
         <select name="scenario">
           {% for s, label in scenario_labels.items() %}
-          <option value="{{s}}" {% if scenario == s %}selected{% endif %}>{{label}}</option>
+            <option value="{{ s }}"
+              {% if scenario == s %}selected{% endif %}>
+              {{ label }}
+            </option>
           {% endfor %}
         </select>
       </label>
+
       <button type="submit">Run analysis</button>
+
       {% if is_custom_dataset %}
-      <button type="submit" name="action" value="reset" class="btn-secondary">Reset to sample</button>
+        <button type="submit"
+                name="action"
+                value="reset"
+                class="btn-secondary">
+          Reset to sample
+        </button>
       {% endif %}
+
     </form>
-    <p class="hint">CSV format: <code>domain,html</code> (UTF-8, max 5 MB / 500 rows). Switching scenarios keeps your uploaded CSV loaded until you reset. Note: under Union-Find, S4–S6 only differ in processing order and produce the same clusters as S7.</p>
+
+    <p class="hint">
+      CSV format: <code>domain,html</code>
+      (UTF-8, max 5 MB / 500 rows).
+      Switching scenarios keeps your uploaded CSV loaded
+      until you reset.
+    </p>
   </section>
+
+  <!-- DATASET METRICS -->
 
   <section class="metrics">
-    <article class="metric"><span>Website records</span><strong>{{ total_sites }}</strong><small>Unique domains analyzed</small></article>
-    <article class="metric"><span>Identifiers extracted</span><strong>{{ total_identifiers }}</strong><small>Email, Telegram, Twitter/X</small></article>
-    <article class="metric"><span>Clusters</span><strong>{{ total_clusters }}</strong><small>Scenario {{ scenario }}</small></article>
-    <article class="metric"><span>Sites in multi-site clusters</span><strong>{{ connected_sites }}</strong><small>Possible relationships</small></article>
+
+    <article class="metric">
+      <span>Website records</span>
+      <strong>{{ total_sites }}</strong>
+      <small>Unique domains analyzed</small>
+    </article>
+
+    <article class="metric">
+      <span>Identifiers extracted</span>
+      <strong>{{ total_identifiers }}</strong>
+      <small>Email, Telegram, Twitter/X</small>
+    </article>
+
+    <article class="metric">
+      <span>Clusters</span>
+      <strong>{{ total_clusters }}</strong>
+      <small>Scenario {{ scenario }}</small>
+    </article>
+
+    <article class="metric">
+      <span>Sites in multi-site clusters</span>
+      <strong>{{ connected_sites }}</strong>
+      <small>Possible relationships</small>
+    </article>
+
   </section>
+
+  <!-- NEW PERFORMANCE ANALYSIS SECTION -->
+
+  {% if performance is defined and performance %}
+
+  <section class="panel">
+
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">SYSTEM BENCHMARK</p>
+        <h2>Performance Analysis</h2>
+      </div>
+
+      <span class="pill">
+        {{ performance.runs }} benchmark runs
+      </span>
+    </div>
+
+    <p class="muted">
+      Execution time measured across repeated analysis runs
+      using the current dataset and selected scenario.
+    </p>
+
+    <div class="performance-grid">
+
+      <article class="performance-card">
+        <span>Minimum Time</span>
+        <strong>
+          {{ "%.3f"|format(performance.min_ms) }} ms
+        </strong>
+        <small>Fastest execution</small>
+      </article>
+
+      <article class="performance-card">
+        <span>Median Time</span>
+        <strong>
+          {{ "%.3f"|format(performance.median_ms) }} ms
+        </strong>
+        <small>Typical execution time</small>
+      </article>
+
+      <article class="performance-card">
+        <span>P95 Time</span>
+        <strong>
+          {{ "%.3f"|format(performance.p95_ms) }} ms
+        </strong>
+        <small>95th percentile</small>
+      </article>
+
+      <article class="performance-card">
+        <span>Maximum Time</span>
+        <strong>
+          {{ "%.3f"|format(performance.max_ms) }} ms
+        </strong>
+        <small>Slowest execution</small>
+      </article>
+
+      <article class="performance-card">
+        <span>Benchmark Runs</span>
+        <strong>{{ performance.runs }}</strong>
+        <small>Repeated executions</small>
+      </article>
+
+      <article class="performance-card">
+        <span>Target Time</span>
+        <strong>2000 ms</strong>
+        <small>Performance target</small>
+      </article>
+
+    </div>
+
+    <!-- PERFORMANCE BAR CHART -->
+
+    <div class="perf-chart">
+
+      <h3>Execution Time Comparison</h3>
+
+      {% set chart_max = [
+          performance.min_ms,
+          performance.median_ms,
+          performance.p95_ms,
+          performance.max_ms,
+          0.001
+      ]|max %}
+
+      {% for label, value in [
+          ("Minimum", performance.min_ms),
+          ("Median", performance.median_ms),
+          ("P95", performance.p95_ms),
+          ("Maximum", performance.max_ms)
+      ] %}
+
+      <div class="perf-row">
+
+        <div class="perf-label">
+          <span>{{ label }}</span>
+          <strong>{{ "%.3f"|format(value) }} ms</strong>
+        </div>
+
+        <div class="perf-track">
+          <div class="perf-fill"
+               style="width: {{ (value / chart_max * 100)|round(2) }}%;">
+          </div>
+        </div>
+
+      </div>
+
+      {% endfor %}
+
+    </div>
+
+    <!-- TARGET STATUS -->
+
+    {% if performance.max_ms < 2000 %}
+
+      <div class="perf-status perf-pass">
+        PASS — All measured runs are below 2000 ms.
+      </div>
+
+    {% else %}
+
+      <div class="perf-status perf-fail">
+        TARGET EXCEEDED — At least one measured run
+        reached or exceeded 2000 ms.
+      </div>
+
+    {% endif %}
+
+    <p class="hint">
+      Lower execution time indicates faster processing.
+      These measurements depend on the dataset, scenario,
+      server environment and current workload.
+      The benchmark measures the complete analysis function,
+      including extraction, clustering and verification.
+    </p>
+
+  </section>
+
+  {% endif %}
+
+  <!-- EXTRACTION AND CLUSTERING -->
 
   <section class="two-col">
+
     <section class="panel">
-      <div class="section-heading"><div><p class="eyebrow">EXTRACTION</p><h2>Detected identifiers</h2></div><span class="pill">Parsed records</span></div>
-      <div class="table-wrap"><table><thead><tr><th>Website</th><th>Email</th><th>Telegram</th><th>Twitter/X</th></tr></thead><tbody>
-      {% for r in records %}<tr><td class="domain">{{r.domain}}</td><td>{{r.emails|join(", ") or "—"}}</td><td>{{r.telegrams|join(", ") or "—"}}</td><td>{{r.twitter|join(", ") or "—"}}</td></tr>{% endfor %}
-      </tbody></table></div>
-    </section>
-    <section class="panel">
-      <div class="section-heading"><div><p class="eyebrow">CLUSTERING</p><h2>Detected groups</h2></div><span class="pill">{{clusters|length}} groups</span></div>
-      <div class="cluster-list">
-      {% for c in clusters %}
-        <div class="cluster-item"><div class="cluster-number">C{{loop.index}}</div><div><strong>{{c|length}} website{% if c|length != 1 %}s{% endif %}</strong><p>{{c|join(" · ")}}</p></div></div>
-      {% endfor %}
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">EXTRACTION</p>
+          <h2>Detected identifiers</h2>
+        </div>
+        <span class="pill">Parsed records</span>
       </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Website</th>
+              <th>Email</th>
+              <th>Telegram</th>
+              <th>Twitter/X</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for r in records %}
+              <tr>
+                <td class="domain">{{ r.domain }}</td>
+                <td>{{ r.emails|join(", ") or "—" }}</td>
+                <td>{{ r.telegrams|join(", ") or "—" }}</td>
+                <td>{{ r.twitter|join(", ") or "—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
     </section>
+
+    <section class="panel">
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">CLUSTERING</p>
+          <h2>Detected groups</h2>
+        </div>
+
+        <span class="pill">
+          {{ clusters|length }} groups
+        </span>
+      </div>
+
+      <div class="cluster-list">
+
+        {% for c in clusters %}
+
+          <div class="cluster-item">
+
+            <div class="cluster-number">
+              C{{ loop.index }}
+            </div>
+
+            <div>
+              <strong>
+                {{ c|length }} website{% if c|length != 1 %}s{% endif %}
+              </strong>
+              <p>{{ c|join(" · ") }}</p>
+            </div>
+
+          </div>
+
+        {% endfor %}
+
+      </div>
+
+    </section>
+
   </section>
 
+  <!-- KNOWLEDGE GRAPH -->
+
   <section class="panel">
-    <div class="section-heading"><div><p class="eyebrow">RELATIONSHIP VIEW</p><h2>Knowledge graph</h2></div><span class="pill">Identifier links</span></div>
-    <div id="graph" class="graph" data-links='{{links|tojson}}' data-domains='{{records|map(attribute="domain")|list|tojson}}'>
-      <p class="graph-empty">Graph will appear here when records are loaded.</p>
+
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">RELATIONSHIP VIEW</p>
+        <h2>Knowledge graph</h2>
+      </div>
+
+      <span class="pill">Identifier links</span>
     </div>
-    <p class="hint">Each circle is a website record. Lines represent shared identifiers (hover a line or node for details). This is a simplified demo graph.</p>
+
+    <div id="graph"
+         class="graph"
+         data-links='{{ links|tojson }}'
+         data-domains='{{ records|map(attribute="domain")|list|tojson }}'>
+
+      <p class="graph-empty">
+        Graph will appear here when records are loaded.
+      </p>
+
+    </div>
+
+    <p class="hint">
+      Each circle is a website record.
+      Lines represent shared identifiers
+      (hover a line or node for details).
+      This is a simplified demo graph.
+    </p>
+
   </section>
 
+  <!-- MULTI-STAGE VERIFICATION -->
+
   <section class="panel">
-    <div class="section-heading"><div><p class="eyebrow">MULTI-STAGE VERIFICATION</p><h2>Supporting evidence checks</h2></div><span class="pill">Review required</span></div>
+
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">MULTI-STAGE VERIFICATION</p>
+        <h2>Supporting evidence checks</h2>
+      </div>
+
+      <span class="pill">Review required</span>
+    </div>
+
     <div class="verification-grid">
+
       {% for v in verification %}
-      <article class="verify-card">
-        <div class="pair">{{v.a}} <span>↔</span> {{v.b}}</div>
-        <div class="check-row"><span>Text similarity (visible text)</span><strong>{{"%.0f"|format(v.similarity*100)}}%</strong></div>
-        <div class="bar"><i style="width: {{(v.similarity*100)|round|int}}%"></i></div>
-        <div class="check-row"><span>70% threshold</span><b class="{{'pass' if v.similarity_pass else 'neutral'}}">{{"Meets threshold" if v.similarity_pass else "Below threshold"}}</b></div>
-        <div class="check-row"><span>Common onion prefix</span><strong>{{v.prefix}} chars</strong></div>
-        <div class="check-row"><span>5-character check</span><b class="{{'pass' if v.prefix_pass else 'neutral'}}">{{"Meets threshold" if v.prefix_pass else "Below threshold"}}</b></div>
-        <div class="check-row"><span>Source inspection hint</span><small>{{v.source_hint}}</small></div>
-      </article>
-      {% else %}<p class="muted">Add at least two website records to compare them.</p>{% endfor %}
+
+        <article class="verify-card">
+
+          <div class="pair">
+            {{ v.a }} <span>↔</span> {{ v.b }}
+          </div>
+
+          <div class="check-row">
+            <span>Text similarity (visible text)</span>
+            <strong>
+              {{ "%.0f"|format(v.similarity*100) }}%
+            </strong>
+          </div>
+
+          <div class="bar">
+            <i style="width: {{ (v.similarity*100)|round|int }}%">
+            </i>
+          </div>
+
+          <div class="check-row">
+            <span>70% threshold</span>
+
+            <b class="{{ 'pass' if v.similarity_pass else 'neutral' }}">
+              {{ "Meets threshold" if v.similarity_pass
+                 else "Below threshold" }}
+            </b>
+          </div>
+
+          <div class="check-row">
+            <span>Common onion prefix</span>
+            <strong>{{ v.prefix }} chars</strong>
+          </div>
+
+          <div class="check-row">
+            <span>5-character check</span>
+
+            <b class="{{ 'pass' if v.prefix_pass else 'neutral' }}">
+              {{ "Meets threshold" if v.prefix_pass
+                 else "Below threshold" }}
+            </b>
+          </div>
+
+          <div class="check-row">
+            <span>Source inspection hint</span>
+            <small>{{ v.source_hint }}</small>
+          </div>
+
+        </article>
+
+      {% else %}
+
+        <p class="muted">
+          Add at least two website records to compare them.
+        </p>
+
+      {% endfor %}
+
     </div>
-    <p class="disclaimer">These checks are illustrative supporting signals. The text comparison uses a simple token-set similarity on stripped visible text, not the full 128-dimensional MinHash + LSH method. Prefix and markup hints are not proof of common ownership.</p>
+
+    <p class="disclaimer">
+      These checks are illustrative supporting signals.
+      The text comparison uses a simple token-set similarity
+      on stripped visible text, not the full 128-dimensional
+      MinHash + LSH method. Prefix and markup hints are not
+      proof of common ownership.
+    </p>
+
   </section>
+
+  <!-- EVIDENCE LOG -->
 
   <section class="panel">
-    <div class="section-heading"><div><p class="eyebrow">EVIDENCE LOG</p><h2>Why were sites grouped?</h2></div></div>
+
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">EVIDENCE LOG</p>
+        <h2>Why were sites grouped?</h2>
+      </div>
+    </div>
+
     {% if evidence %}
-    <div class="table-wrap"><table><thead><tr><th>Website A</th><th>Website B</th><th>Shared identifier type</th><th>Matched value</th></tr></thead><tbody>
-    {% for e in evidence %}<tr><td>{{e.a}}</td><td>{{e.b}}</td><td><span class="type-tag">{{e.type}}</span></td><td>{{e.detail}}</td></tr>{% endfor %}
-    </tbody></table></div>
-    {% else %}<p class="muted">No shared identifiers were found for this scenario.</p>{% endif %}
+
+      <div class="table-wrap">
+        <table>
+
+          <thead>
+            <tr>
+              <th>Website A</th>
+              <th>Website B</th>
+              <th>Shared identifier type</th>
+              <th>Matched value</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            {% for e in evidence %}
+
+              <tr>
+                <td>{{ e.a }}</td>
+                <td>{{ e.b }}</td>
+
+                <td>
+                  <span class="type-tag">{{ e.type }}</span>
+                </td>
+
+                <td>{{ e.detail }}</td>
+              </tr>
+
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+      </div>
+
+    {% else %}
+
+      <p class="muted">
+        No shared identifiers were found for this scenario.
+      </p>
+
+    {% endif %}
+
   </section>
 
-  <footer>Academic demonstration only · Synthetic/authorized data · A shared identifier is an investigative lead, not proof.</footer>
+  <footer>
+    Academic demonstration only · Synthetic/authorized data ·
+    A shared identifier is an investigative lead, not proof.
+  </footer>
+
 </main>
-<script src="{{ url_for('static', filename='graph.js') }}"></script>
-</body></html>
+
+<script src="{{ url_for('static', filename='graph.js') }}">
+</script>
+
+</body>
+</html>
